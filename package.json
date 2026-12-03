@@ -1,7 +1,7 @@
 {
-  "name": "smartqr-attend-pro",
-  "version": "2.1.0",
-  "description": "Full-featured QR student attendance system with two shifts for Render",
+  "name": "minimal-qr-attendance",
+  "version": "3.0.0",
+  "description": "Minimalist white-theme QR student attendance system with two shifts",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

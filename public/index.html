@@ -14,11 +14,17 @@
       <div class="logo-mark">SQ</div>
       <div>
         <div class="brand-title">SmartQR Attend Pro</div>
-        <div class="brand-sub">Сабақ уақыты: 08:00 – 13:15 • 3 топ (75 студент)</div>
+        <div id="headerShiftSub" class="brand-sub">1-смена: 08:00–13:15 • 2-смена: 13:30–18:45 • 3 топ (75 студент)</div>
       </div>
     </div>
 
     <div class="status-cluster">
+      <select id="shiftModeSelect" class="field shift-select" aria-label="Смена таңдау">
+        <option value="AUTO">Автоматты смена</option>
+        <option value="1">1-смена (08:00–13:15)</option>
+        <option value="2">2-смена (13:30–18:45)</option>
+      </select>
+
       <div class="clock-box">
         <span class="clock-label">Уақыт</span>
         <span id="clockDisplay" class="clock-time">--:--</span>
@@ -31,7 +37,7 @@
     <button class="nav-btn active" data-view="studentView">Студентке кіру</button>
     <button class="nav-btn" data-view="qrView">QR-код экраны</button>
     <button class="nav-btn" data-view="journalView">Журнал және есеп</button>
-    <button class="nav-btn" data-view="scheduleView">Кесте (08:00–13:15)</button>
+    <button class="nav-btn" data-view="scheduleView">Кесте</button>
   </nav>
 
   <main class="main-wrap">
@@ -105,15 +111,15 @@
             <div class="rule-item">
               <span class="dot dot-slate"></span>
               <div>
-                <strong>Үзілістер</strong>
-                <p>Пар 90 мин (45 мин + 5 мин үзіліс + 45 мин); 1-пардан кейін 10 мин, 2-пардан кейін 20 мин үзіліс.</p>
+                <strong>Смена және үзілістер</strong>
+                <p>1-смена: 08:00–13:15 • 2-смена: 13:30–18:45. Пар 90 мин (45 мин + 5 мин үзіліс + 45 мин); 1-пардан кейін 10 мин, 2-пардан кейін 20 мин үзіліс.</p>
               </div>
             </div>
             <div class="rule-item">
               <span class="dot dot-red"></span>
               <div>
-                <strong>13:15-тен кейін</strong>
-                <p>«Сабақ уақытысы бітті» мәртебесі шығады, жаңа белгілеу жабылмайды.</p>
+                <strong>Сабақ уақытысы бітті</strong>
+                <p>Смена уақыты аяқталғаннан кейін «Сабақ уақытысы бітті» деп шығады.</p>
               </div>
             </div>
           </div>
@@ -208,7 +214,7 @@
     <section id="scheduleView" class="view-section">
       <div class="panel">
         <div class="panel-head">
-          <h2>Күндізгі кесте (08:00 – 13:15)</h2>
+          <h2 id="scheduleHeading">Кесте</h2>
           <p>Ағымдағы кезең жасыл/көк түспен ерекшеленіп көрсетіледі.</p>
         </div>
         <div id="scheduleList" class="schedule-grid"></div>

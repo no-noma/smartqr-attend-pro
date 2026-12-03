@@ -82,14 +82,12 @@ const SHIFTS = {
   2: { key: 2, label: "2-смена (13:30 – 18:45)", ...buildShiftTimeline(13 * 60 + 30) }
 };
 
-// "AUTO" немесе 1 немесе 2
 let selectedShiftMode = "AUTO";
 
 function resolveActiveShift(minutes) {
   if (selectedShiftMode === 1 || selectedShiftMode === 2) {
     return SHIFTS[selectedShiftMode];
   }
-  // AUTO режимі: 13:20-ге дейін 1-смена, 13:20-ден кейін 2-смена
   return minutes <= 13 * 60 + 20 ? SHIFTS[1] : SHIFTS[2];
 }
 
@@ -132,8 +130,8 @@ function evaluateSchedule(minutes) {
         };
       }
 
-      const elapsedFromPairStart = minutes - slot.pairStart;
-      const isLate = elapsedFromPairStart > slot.graceMin;
+      const elapsed = minutes - slot.pairStart;
+      const isLate = elapsed > slot.graceMin;
       return {
         canMark: true,
         status: isLate ? "LATE" : "PRESENT",
@@ -179,10 +177,10 @@ function enqueueWrite(updaterFn) {
   return writeQueue;
 }
 
-let activeQrToken = "SMARTQR-PERSISTENT-2026";
+let activeQrToken = "MINIMAL-QR-PERSISTENT-2026";
 
 app.get("/api/health", (req, res) => {
-  res.json({ status: "ok", service: "SmartQR Attend Pro" });
+  res.json({ ok: true, theme: "white-minimal" });
 });
 
 app.get("/api/schedule", (req, res) => {
@@ -200,10 +198,6 @@ app.get("/api/schedule", (req, res) => {
       start: fmtMin(shift.dayStart),
       end: fmtMin(shift.dayEnd)
     },
-    shifts: [
-      { key: 1, label: SHIFTS[1].label, start: fmtMin(SHIFTS[1].dayStart), end: fmtMin(SHIFTS[1].dayEnd) },
-      { key: 2, label: SHIFTS[2].label, start: fmtMin(SHIFTS[2].dayStart), end: fmtMin(SHIFTS[2].dayEnd) }
-    ],
     currentStatus: statusInfo,
     slots: shift.slots.map((s) => ({
       id: s.id,
@@ -223,7 +217,7 @@ app.post("/api/shift", (req, res) => {
     selectedShiftMode = shiftMode === "AUTO" ? "AUTO" : Number(shiftMode);
     return res.json({ ok: true, shiftMode: selectedShiftMode });
   }
-  return res.status(400).json({ error: "Қате смена параметрі." });
+  return res.status(400).json({ error: "Қате смена таңдауы." });
 });
 
 app.get("/api/students", (req, res) => {
@@ -256,9 +250,8 @@ app.get("/api/qr", async (req, res) => {
     const qrDataUrl = await QRCode.toDataURL(scanUrl, {
       width: 400,
       margin: 2,
-      errorCorrectionLevel: "M",
       color: {
-        dark: "#090d16",
+        dark: "#111827",
         light: "#ffffff"
       }
     });
@@ -273,12 +266,12 @@ app.get("/api/qr", async (req, res) => {
       currentStatus: evaluateSchedule(now.minutes)
     });
   } catch {
-    res.status(500).json({ error: "QR-код генерациялау кезінде қате шықты." });
+    res.status(500).json({ error: "QR-код жасау кезінде қате шықты." });
   }
 });
 
 app.post("/api/qr/rotate", (req, res) => {
-  activeQrToken = `SMARTQR-${Date.now().toString(36).toUpperCase()}`;
+  activeQrToken = `MINIMAL-QR-${Date.now().toString(36).toUpperCase()}`;
   res.json({ ok: true, token: activeQrToken });
 });
 
@@ -286,7 +279,7 @@ app.post("/api/attendance", async (req, res) => {
   const { studentId, token } = req.body || {};
 
   if (!studentId) {
-    return res.status(400).json({ error: "Алдымен студентті таңдаңыз." });
+    return res.status(400).json({ error: "Студентті таңдаңыз." });
   }
 
   if (token && token !== activeQrToken) {
@@ -322,12 +315,12 @@ app.post("/api/attendance", async (req, res) => {
       if (duplicate) {
         return {
           nextRecords: records,
-          payload: { httpStatus: 409, duplicate }
+          payload: { duplicate }
         };
       }
 
       const record = {
-        id: `REC-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        id: `ATT-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
         studentId: student.id,
         studentName: student.name,
         group: student.group,
@@ -343,13 +336,13 @@ app.post("/api/attendance", async (req, res) => {
 
       return {
         nextRecords: [record, ...records],
-        payload: { httpStatus: 201, record }
+        payload: { record }
       };
     });
 
     if (outcome.duplicate) {
       return res.status(409).json({
-        error: `${student.name} (${student.id}) ${statusInfo.pairLabel} үшін тіркеліп қойған (${outcome.duplicate.statusText} • ${outcome.duplicate.time}).`
+        error: `${student.name} (${student.id}) ${statusInfo.pairLabel} үшін бұрын тіркелген (${outcome.duplicate.statusText} • ${outcome.duplicate.time}).`
       });
     }
 
@@ -362,17 +355,35 @@ app.post("/api/attendance", async (req, res) => {
   }
 });
 
+app.delete("/api/attendance/:id", async (req, res) => {
+  const { id } = req.params;
+  const deleted = await enqueueWrite((records) => {
+    const nextRecords = records.filter((r) => r.id !== id);
+    return { nextRecords, payload: nextRecords.length !== records.length };
+  });
+
+  if (!deleted) {
+    return res.status(404).json({ error: "Жазба табылмады." });
+  }
+  return res.json({ ok: true });
+});
+
 app.get("/api/attendance", (req, res) => {
   const now = getAlmatyNow();
-  const { group = "ALL", date = now.date } = req.query;
+  const { group = "ALL", status = "ALL", date = now.date } = req.query;
 
-  const dayRecords = readRecords().filter((r) => r.date === date);
-  const filtered = group === "ALL" ? dayRecords : dayRecords.filter((r) => r.group === group);
+  let dayRecords = readRecords().filter((r) => r.date === date);
+  if (group !== "ALL") {
+    dayRecords = dayRecords.filter((r) => r.group === group);
+  }
+  if (status !== "ALL") {
+    dayRecords = dayRecords.filter((r) => r.status === status);
+  }
 
   const totalStudents = group === "ALL" ? students.length : 25;
-  const presentCount = filtered.filter((r) => r.status === "PRESENT").length;
-  const lateCount = filtered.filter((r) => r.status === "LATE").length;
-  const uniqueMarked = new Set(filtered.map((r) => r.studentId)).size;
+  const presentCount = dayRecords.filter((r) => r.status === "PRESENT").length;
+  const lateCount = dayRecords.filter((r) => r.status === "LATE").length;
+  const uniqueMarked = new Set(dayRecords.map((r) => r.studentId)).size;
   const attendanceRate = totalStudents > 0 ? Math.round((uniqueMarked / totalStudents) * 100) : 0;
 
   res.json({
@@ -383,10 +394,10 @@ app.get("/api/attendance", (req, res) => {
       totalStudents,
       presentCount,
       lateCount,
-      totalRecords: filtered.length,
+      totalRecords: dayRecords.length,
       attendanceRate
     },
-    records: filtered
+    records: dayRecords
   });
 });
 
@@ -421,5 +432,5 @@ app.get("/api/attendance/export.csv", (req, res) => {
 });
 
 app.listen(PORT, () => {
-  console.log(`SmartQR Attend Pro running on port ${PORT}`);
+  console.log(`Minimal QR Attendance running on port ${PORT}`);
 });

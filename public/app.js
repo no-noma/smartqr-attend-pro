@@ -5,9 +5,11 @@ const appState = {
 };
 
 const dom = {
+  shiftModeSelect: document.getElementById("shiftModeSelect"),
   clockDisplay: document.getElementById("clockDisplay"),
   statusBadge: document.getElementById("statusBadge"),
   statusDetailText: document.getElementById("statusDetailText"),
+  scheduleHeading: document.getElementById("scheduleHeading"),
   navBtns: document.querySelectorAll(".nav-btn"),
   views: document.querySelectorAll(".view-section"),
   groupSelect: document.getElementById("groupSelect"),
@@ -46,6 +48,18 @@ function openView(viewId) {
 
 dom.navBtns.forEach((btn) => {
   btn.addEventListener("click", () => openView(btn.dataset.view));
+});
+
+dom.shiftModeSelect.addEventListener("change", async () => {
+  await fetch("/api/shift", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ shiftMode: dom.shiftModeSelect.value })
+  });
+  await refreshLiveStatus();
+  if (document.getElementById("scheduleView").classList.contains("active")) {
+    await fetchSchedule();
+  }
 });
 
 function renderIdentityCard() {
@@ -194,6 +208,9 @@ dom.reloadJournalBtn.addEventListener("click", fetchJournal);
 async function fetchSchedule() {
   const res = await fetch("/api/schedule");
   const data = await res.json();
+  if (data.activeShift) {
+    dom.scheduleHeading.textContent = `Кесте — ${data.activeShift.label}`;
+  }
   dom.scheduleList.innerHTML = data.slots
     .map((slot) => {
       const activeCls = slot.active ? "active-slot" : "";
@@ -213,6 +230,9 @@ async function refreshLiveStatus() {
     const res = await fetch("/api/schedule");
     const data = await res.json();
     dom.clockDisplay.textContent = data.serverTime;
+    if (data.shiftMode !== undefined) {
+      dom.shiftModeSelect.value = String(data.shiftMode);
+    }
 
     const st = data.currentStatus;
     dom.statusBadge.textContent = st.message;

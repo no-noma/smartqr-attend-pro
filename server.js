@@ -22,14 +22,12 @@ app.use(cors());
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
-// Қазақстан уақыты (Asia/Almaty, UTC+5)
 function getAlmatyNow() {
   const now = new Date();
   const formatted = now.toLocaleString("en-CA", {
     timeZone: "Asia/Almaty",
     hour12: false
   });
-  // Формат: "YYYY-MM-DD, HH:MM:SS"
   const [datePart, timePart] = formatted.split(", ");
   const [hh, mm] = timePart.split(":").map(Number);
   return {
@@ -45,53 +43,89 @@ function fmtMin(totalMin) {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-// Кесте: 08:00 - 13:15
-// Әр пар 90 мин (45 мин + 5 мин үзіліс + 45 мин)
-// 1-пардан кейін 10 мин үзіліс, 2-пардан кейін 20 мин үзіліс
-const TIMELINE = [
-  { id: "P1A", type: "pair", pairNo: 1, title: "1-пар (1-бөлім, 45 мин)", start: 8 * 60, end: 8 * 60 + 45, pairStart: 8 * 60, graceMin: 10 },
-  { id: "B1A", type: "break", pairNo: 1, title: "Пар ішіндегі үзіліс (5 мин)", start: 8 * 60 + 45, end: 8 * 60 + 50 },
-  { id: "P1B", type: "pair", pairNo: 1, title: "1-пар (2-бөлім, 45 мин)", start: 8 * 60 + 50, end: 9 * 60 + 35, pairStart: 8 * 60, graceMin: 10 },
-  { id: "BR1", type: "break", pairNo: 1, title: "1-пардан кейінгі үзіліс (10 мин)", start: 9 * 60 + 35, end: 9 * 60 + 45 },
+function buildShiftTimeline(shiftStartMin) {
+  const p1Start = shiftStartMin;
+  const p1BStart = p1Start + 50;
+  const br1Start = p1Start + 95;
 
-  { id: "P2A", type: "pair", pairNo: 2, title: "2-пар (1-бөлім, 45 мин)", start: 9 * 60 + 45, end: 10 * 60 + 30, pairStart: 9 * 60 + 45, graceMin: 10 },
-  { id: "B2A", type: "break", pairNo: 2, title: "Пар ішіндегі үзіліс (5 мин)", start: 10 * 60 + 30, end: 10 * 60 + 35 },
-  { id: "P2B", type: "pair", pairNo: 2, title: "2-пар (2-бөлім, 45 мин)", start: 10 * 60 + 35, end: 11 * 60 + 20, pairStart: 9 * 60 + 45, graceMin: 10 },
-  { id: "BR2", type: "break", pairNo: 2, title: "2-пардан кейінгі үзіліс (20 мин)", start: 11 * 60 + 20, end: 11 * 60 + 40 },
+  const p2Start = br1Start + 10;
+  const p2BStart = p2Start + 50;
+  const br2Start = p2Start + 95;
 
-  { id: "P3A", type: "pair", pairNo: 3, title: "3-пар (1-бөлім, 45 мин)", start: 11 * 60 + 40, end: 12 * 60 + 25, pairStart: 11 * 60 + 40, graceMin: 10 },
-  { id: "B3A", type: "break", pairNo: 3, title: "Пар ішіндегі үзіліс (5 мин)", start: 12 * 60 + 25, end: 12 * 60 + 30 },
-  { id: "P3B", type: "pair", pairNo: 3, title: "3-пар (2-бөлім, 45 мин)", start: 12 * 60 + 30, end: 13 * 60 + 15, pairStart: 11 * 60 + 40, graceMin: 10 }
-];
+  const p3Start = br2Start + 20;
+  const p3BStart = p3Start + 50;
+  const dayEnd = p3Start + 95;
+
+  return {
+    dayStart: shiftStartMin,
+    dayEnd,
+    slots: [
+      { id: "P1A", type: "pair", pairNo: 1, title: "1-пар (1-бөлім, 45 мин)", start: p1Start, end: p1Start + 45, pairStart: p1Start, graceMin: 10 },
+      { id: "B1A", type: "break", pairNo: 1, title: "Пар ішіндегі үзіліс (5 мин)", start: p1Start + 45, end: p1BStart },
+      { id: "P1B", type: "pair", pairNo: 1, title: "1-пар (2-бөлім, 45 мин)", start: p1BStart, end: br1Start, pairStart: p1Start, graceMin: 10 },
+      { id: "BR1", type: "break", pairNo: 1, title: "1-пардан кейінгі үзіліс (10 мин)", start: br1Start, end: p2Start },
+
+      { id: "P2A", type: "pair", pairNo: 2, title: "2-пар (1-бөлім, 45 мин)", start: p2Start, end: p2Start + 45, pairStart: p2Start, graceMin: 10 },
+      { id: "B2A", type: "break", pairNo: 2, title: "Пар ішіндегі үзіліс (5 мин)", start: p2Start + 45, end: p2BStart },
+      { id: "P2B", type: "pair", pairNo: 2, title: "2-пар (2-бөлім, 45 мин)", start: p2BStart, end: br2Start, pairStart: p2Start, graceMin: 10 },
+      { id: "BR2", type: "break", pairNo: 2, title: "2-пардан кейінгі үзіліс (20 мин)", start: br2Start, end: p3Start },
+
+      { id: "P3A", type: "pair", pairNo: 3, title: "3-пар (1-бөлім, 45 мин)", start: p3Start, end: p3Start + 45, pairStart: p3Start, graceMin: 10 },
+      { id: "B3A", type: "break", pairNo: 3, title: "Пар ішіндегі үзіліс (5 мин)", start: p3Start + 45, end: p3BStart },
+      { id: "P3B", type: "pair", pairNo: 3, title: "3-пар (2-бөлім, 45 мин)", start: p3BStart, end: dayEnd, pairStart: p3Start, graceMin: 10 }
+    ]
+  };
+}
+
+const SHIFTS = {
+  1: { key: 1, label: "1-смена (08:00 – 13:15)", ...buildShiftTimeline(8 * 60) },
+  2: { key: 2, label: "2-смена (13:30 – 18:45)", ...buildShiftTimeline(13 * 60 + 30) }
+};
+
+// "AUTO" немесе 1 немесе 2
+let selectedShiftMode = "AUTO";
+
+function resolveActiveShift(minutes) {
+  if (selectedShiftMode === 1 || selectedShiftMode === 2) {
+    return SHIFTS[selectedShiftMode];
+  }
+  // AUTO режимі: 13:20-ге дейін 1-смена, 13:20-ден кейін 2-смена
+  return minutes <= 13 * 60 + 20 ? SHIFTS[1] : SHIFTS[2];
+}
 
 function evaluateSchedule(minutes) {
-  const dayStart = 8 * 60;      // 08:00
-  const dayEnd = 13 * 60 + 15;   // 13:15
+  const shift = resolveActiveShift(minutes);
 
-  if (minutes < dayStart) {
+  if (minutes < shift.dayStart) {
     return {
       canMark: false,
       status: "BEFORE_CLASS",
-      message: "Сабақ әлі басталған жоқ (08:00)",
-      detail: "Белгілеу 08:00-де ашылады."
+      shiftKey: shift.key,
+      shiftLabel: shift.label,
+      message: `Сабақ әлі басталған жоқ (${fmtMin(shift.dayStart)})`,
+      detail: `${shift.label} бойынша белгілеу ${fmtMin(shift.dayStart)}-де ашылады.`
     };
   }
 
-  if (minutes > dayEnd) {
+  if (minutes > shift.dayEnd) {
     return {
       canMark: false,
       status: "ENDED",
+      shiftKey: shift.key,
+      shiftLabel: shift.label,
       message: "Сабақ уақытысы бітті",
-      detail: "Бүгінгі сабақ уақыты (08:00–13:15) аяқталды."
+      detail: `${shift.label} уақыты (${fmtMin(shift.dayStart)}–${fmtMin(shift.dayEnd)}) аяқталды.`
     };
   }
 
-  for (const slot of TIMELINE) {
+  for (const slot of shift.slots) {
     if (minutes >= slot.start && minutes < slot.end) {
       if (slot.type === "break") {
         return {
           canMark: false,
           status: "BREAK",
+          shiftKey: shift.key,
+          shiftLabel: shift.label,
           pairNo: slot.pairNo,
           message: "Үзіліс уақыты",
           detail: `${slot.title} (${fmtMin(slot.start)}–${fmtMin(slot.end)}).`
@@ -103,10 +137,12 @@ function evaluateSchedule(minutes) {
       return {
         canMark: true,
         status: isLate ? "LATE" : "PRESENT",
+        shiftKey: shift.key,
+        shiftLabel: shift.label,
         pairNo: slot.pairNo,
         pairLabel: `${slot.pairNo}-пар`,
         message: isLate ? "Кешіккені" : "Келгені",
-        detail: `${slot.pairNo}-пар • ${isLate ? "10 минуттан асты" : "Алғашқы 10 минут ішінде"}`
+        detail: `${shift.label} • ${slot.pairNo}-пар • ${isLate ? "10 минуттан асты" : "Алғашқы 10 минут ішінде"}`
       };
     }
   }
@@ -114,8 +150,10 @@ function evaluateSchedule(minutes) {
   return {
     canMark: false,
     status: "ENDED",
+    shiftKey: shift.key,
+    shiftLabel: shift.label,
     message: "Сабақ уақытысы бітті",
-    detail: "Бүгінгі сабақ уақыты аяқталды."
+    detail: `${shift.label} аяқталды.`
   };
 }
 
@@ -150,11 +188,24 @@ app.get("/api/health", (req, res) => {
 app.get("/api/schedule", (req, res) => {
   const now = getAlmatyNow();
   const statusInfo = evaluateSchedule(now.minutes);
+  const shift = SHIFTS[statusInfo.shiftKey] || SHIFTS[1];
+
   res.json({
     date: now.date,
     serverTime: now.timeString,
+    shiftMode: selectedShiftMode,
+    activeShift: {
+      key: shift.key,
+      label: shift.label,
+      start: fmtMin(shift.dayStart),
+      end: fmtMin(shift.dayEnd)
+    },
+    shifts: [
+      { key: 1, label: SHIFTS[1].label, start: fmtMin(SHIFTS[1].dayStart), end: fmtMin(SHIFTS[1].dayEnd) },
+      { key: 2, label: SHIFTS[2].label, start: fmtMin(SHIFTS[2].dayStart), end: fmtMin(SHIFTS[2].dayEnd) }
+    ],
     currentStatus: statusInfo,
-    slots: TIMELINE.map((s) => ({
+    slots: shift.slots.map((s) => ({
       id: s.id,
       type: s.type,
       pairNo: s.pairNo,
@@ -164,6 +215,15 @@ app.get("/api/schedule", (req, res) => {
       active: now.minutes >= s.start && now.minutes < s.end
     }))
   });
+});
+
+app.post("/api/shift", (req, res) => {
+  const { shiftMode } = req.body || {};
+  if (shiftMode === "AUTO" || shiftMode === 1 || shiftMode === 2 || shiftMode === "1" || shiftMode === "2") {
+    selectedShiftMode = shiftMode === "AUTO" ? "AUTO" : Number(shiftMode);
+    return res.json({ ok: true, shiftMode: selectedShiftMode });
+  }
+  return res.status(400).json({ error: "Қате смена параметрі." });
 });
 
 app.get("/api/students", (req, res) => {
@@ -212,7 +272,7 @@ app.get("/api/qr", async (req, res) => {
       date: now.date,
       currentStatus: evaluateSchedule(now.minutes)
     });
-  } catch (err) {
+  } catch {
     res.status(500).json({ error: "QR-код генерациялау кезінде қате шықты." });
   }
 });
@@ -255,6 +315,7 @@ app.post("/api/attendance", async (req, res) => {
         (r) =>
           r.studentId === student.id &&
           r.date === now.date &&
+          r.shiftKey === statusInfo.shiftKey &&
           r.pairNo === statusInfo.pairNo
       );
 
@@ -270,6 +331,8 @@ app.post("/api/attendance", async (req, res) => {
         studentId: student.id,
         studentName: student.name,
         group: student.group,
+        shiftKey: statusInfo.shiftKey,
+        shiftLabel: statusInfo.shiftLabel,
         pairNo: statusInfo.pairNo,
         pairLabel: statusInfo.pairLabel,
         status: statusInfo.status,
@@ -334,10 +397,11 @@ app.get("/api/attendance/export.csv", (req, res) => {
   const dayRecords = readRecords().filter((r) => r.date === date);
   const filtered = group === "ALL" ? dayRecords : dayRecords.filter((r) => r.group === group);
 
-  const headers = ["Күні", "Уақыты", "Персональный ID", "Аты-жөні", "Топ", "Пар", "Күйі"];
+  const headers = ["Күні", "Уақыты", "Смена", "Персональный ID", "Аты-жөні", "Топ", "Пар", "Күйі"];
   const rows = filtered.map((r) => [
     r.date,
     r.time,
+    r.shiftLabel || "",
     r.studentId,
     r.studentName,
     r.group,

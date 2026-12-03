@@ -1,4 +1,4 @@
-smartqr-attend-pro/
+minimal-qr-attendance/
 ├── package.json
 ├── server.js
 ├── data/

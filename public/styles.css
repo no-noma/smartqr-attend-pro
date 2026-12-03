@@ -82,6 +82,12 @@ body {
   flex-wrap: wrap;
 }
 
+.shift-select {
+  width: auto;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+}
+
 .clock-box {
   background: var(--surface);
   border: 1px solid var(--border);

@@ -3,55 +3,62 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SmartQR Attend Pro — Сабаққа Қатысу Жүйесі</title>
+  <title>Сабаққа Қатысу — Минимал Жүйе</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="ambient-bg"></div>
-
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo-mark">SQ</div>
-      <div>
-        <div class="brand-title">SmartQR Attend Pro</div>
-        <div id="headerShiftSub" class="brand-sub">1-смена: 08:00–13:15 • 2-смена: 13:30–18:45 • 3 топ (75 студент)</div>
+  <header class="header">
+    <div class="header-inner">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div>
+          <h1 class="brand-title">Сабаққа Қатысу Жүйесі</h1>
+          <p class="brand-sub">1-смена: 08:00–13:15 • 2-смена: 13:30–18:45 • 3 топ (75 студент)</p>
+        </div>
       </div>
-    </div>
 
-    <div class="status-cluster">
-      <select id="shiftModeSelect" class="field shift-select" aria-label="Смена таңдау">
-        <option value="AUTO">Автоматты смена</option>
-        <option value="1">1-смена (08:00–13:15)</option>
-        <option value="2">2-смена (13:30–18:45)</option>
-      </select>
+      <div class="header-controls">
+        <select id="shiftSelect" class="control" aria-label="Сменаны таңдау">
+          <option value="AUTO">Автоматты смена</option>
+          <option value="1">1-смена (08:00–13:15)</option>
+          <option value="2">2-смена (13:30–18:45)</option>
+        </select>
 
-      <div class="clock-box">
-        <span class="clock-label">Уақыт</span>
-        <span id="clockDisplay" class="clock-time">--:--</span>
+        <div class="clock-pill">
+          <span id="clockText">--:--</span>
+        </div>
+
+        <span id="statusPill" class="pill pill-neutral">Жүктелуде...</span>
       </div>
-      <div id="statusBadge" class="status-badge badge-muted">Тексерілуде...</div>
     </div>
   </header>
 
-  <nav class="nav-tabs">
-    <button class="nav-btn active" data-view="studentView">Студентке кіру</button>
-    <button class="nav-btn" data-view="qrView">QR-код экраны</button>
-    <button class="nav-btn" data-view="journalView">Журнал және есеп</button>
-    <button class="nav-btn" data-view="scheduleView">Кесте</button>
+  <nav class="nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="studentTab">Студент</button>
+      <button class="nav-btn" data-tab="qrTab">QR-код</button>
+      <button class="nav-btn" data-tab="journalTab">Журнал</button>
+      <button class="nav-btn" data-tab="scheduleTab">Кесте</button>
+    </div>
   </nav>
 
-  <main class="main-wrap">
+  <main class="main">
     <!-- 1. СТУДЕНТ БЕТІ -->
-    <section id="studentView" class="view-section active">
-      <div class="two-col">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Студенттің қатысуын белгілеу</h2>
-            <p>Өз атыңызды теріп немесе тізімнен таңдап, жеке ID мен тобыңызды растаңыз.</p>
+    <section id="studentTab" class="tab active">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Атыңызбен кіріңіз</h2>
+            <p>Топты немесе аты-жөніңізді таңдап, жеке ID мен тобыңызды тексеріңіз.</p>
           </div>
 
-          <div class="filter-row">
-            <select id="groupSelect" class="field">
+          <div id="lastStudentBar" class="last-student hidden">
+            <span>Соңғы таңдалған: <strong id="lastStudentLabel">—</strong></span>
+            <button id="useLastStudentBtn" type="button" class="btn-link">Тез таңдау</button>
+          </div>
+
+          <div class="row-2">
+            <select id="groupFilter" class="control">
               <option value="ALL">Барлық топ (75)</option>
               <option value="CS-26-01">CS-26-01 (25)</option>
               <option value="CS-26-02">CS-26-02 (25)</option>
@@ -61,134 +68,139 @@
             <input
               id="searchInput"
               type="text"
-              class="field"
-              placeholder="Аты-жөні немесе ID жазыңыз..."
+              class="control"
+              placeholder="Аты-жөні немесе ID іздеу..."
             />
           </div>
 
-          <label for="studentList" class="field-label">Студенттер тізімі</label>
-          <select id="studentList" class="field student-listbox" size="7"></select>
+          <label for="studentSelect" class="label">Студентті таңдаңыз</label>
+          <select id="studentSelect" class="control listbox" size="7"></select>
 
-          <div id="studentIdentityCard" class="identity-card hidden">
-            <div class="id-main">
-              <span class="id-caption">Таңдалған студент</span>
-              <strong id="idName" class="id-fullname">—</strong>
+          <div id="selectedCard" class="selected-card hidden">
+            <div>
+              <div class="muted-xs">Студент</div>
+              <div id="selName" class="sel-name">—</div>
             </div>
-            <div class="id-tags">
-              <span id="idCode" class="tag tag-emerald">ID: —</span>
-              <span id="idGroup" class="tag tag-blue">Топ: —</span>
+            <div class="badges">
+              <span id="selId" class="chip chip-green">ID: —</span>
+              <span id="selGroup" class="chip chip-dark">Топ: —</span>
             </div>
           </div>
 
-          <button id="submitAttendanceBtn" class="btn btn-primary btn-block" disabled>
-            Қатысуды растау
+          <button id="markBtn" type="button" class="btn btn-primary btn-full" disabled>
+            Қатысуды белгілеу
           </button>
 
-          <div id="actionAlert" class="alert hidden"></div>
+          <div id="feedbackBox" class="alert hidden"></div>
         </div>
 
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Ағымдағы кезең және ереже</h2>
-            <p id="statusDetailText">Кесте ережесі бойынша автоматты тексеру жүреді.</p>
+        <div class="card">
+          <div class="card-head">
+            <h2>Уақыт ережесі</h2>
+            <p id="statusDesc">Кесте бойынша күй автоматты анықталады.</p>
           </div>
 
-          <div class="rule-cards">
-            <div class="rule-item">
-              <span class="dot dot-green"></span>
+          <ul class="rule-list">
+            <li>
+              <span class="dot dot-ok"></span>
               <div>
                 <strong>Келгені</strong>
-                <p>Әр пар басталғаннан кейінгі алғашқы 10 минут ішінде белгіленсе.</p>
+                <span>Пар басталғаннан кейінгі алғашқы 10 минут ішінде белгіленсе.</span>
               </div>
-            </div>
-            <div class="rule-item">
-              <span class="dot dot-amber"></span>
+            </li>
+            <li>
+              <span class="dot dot-warn"></span>
               <div>
                 <strong>Кешіккені</strong>
-                <p>Пар басталғаннан 10 минуттан кейін белгіленсе.</p>
+                <span>Пар басталғаннан 10 минуттан кейін белгіленсе.</span>
               </div>
-            </div>
-            <div class="rule-item">
-              <span class="dot dot-slate"></span>
+            </li>
+            <li>
+              <span class="dot dot-mid"></span>
               <div>
-                <strong>Смена және үзілістер</strong>
-                <p>1-смена: 08:00–13:15 • 2-смена: 13:30–18:45. Пар 90 мин (45 мин + 5 мин үзіліс + 45 мин); 1-пардан кейін 10 мин, 2-пардан кейін 20 мин үзіліс.</p>
+                <strong>Үзілістер</strong>
+                <span>Пар 90 мин (45 мин + 5 мин үзіліс + 45 мин); 1-пардан кейін 10 мин, 2-пардан кейін 20 мин үзіліс.</span>
               </div>
-            </div>
-            <div class="rule-item">
-              <span class="dot dot-red"></span>
+            </li>
+            <li>
+              <span class="dot dot-end"></span>
               <div>
                 <strong>Сабақ уақытысы бітті</strong>
-                <p>Смена уақыты аяқталғаннан кейін «Сабақ уақытысы бітті» деп шығады.</p>
+                <span>1-смена 13:15-тен, 2-смена 18:45-тен кейін аяқталады.</span>
               </div>
-            </div>
-          </div>
+            </li>
+          </ul>
         </div>
       </div>
     </section>
 
     <!-- 2. QR-КОД ЭКРАНЫ -->
-    <section id="qrView" class="view-section">
-      <div class="panel qr-panel">
-        <div class="panel-head center">
-          <h2>Сабаққа арналған ұзақ тұратын QR-код</h2>
-          <p>QR-код экранда үнемі көрініп тұрады. Студенттер камерамен оқып, өз атымен кіре алады.</p>
+    <section id="qrTab" class="tab">
+      <div class="card qr-card">
+        <div class="card-head center">
+          <h2>Сабаққа арналған QR-код</h2>
+          <p>QR-код экранда ұзақ уақыт өшпей тұрады.</p>
         </div>
 
         <div class="qr-box">
-          <img id="qrImg" src="" alt="QR Code" />
+          <img id="qrImage" src="" alt="QR-код" />
         </div>
 
-        <div id="qrScanUrl" class="qr-link-text"></div>
+        <p id="qrUrlText" class="qr-url"></p>
 
-        <div class="qr-btn-row">
-          <button id="rotateQrBtn" class="btn btn-ghost">QR токенін жаңарту</button>
-          <a id="downloadQrBtn" download="smartqr-attendance.png" class="btn btn-ghost">QR суретін жүктеу</a>
-          <a id="directStudentLink" href="#" class="btn btn-primary">Студент бетін ашу</a>
+        <div class="btn-row center">
+          <button id="rotateQrBtn" type="button" class="btn btn-outline">QR-кодты жаңарту</button>
+          <a id="downloadQrLink" download="attendance-qr.png" class="btn btn-outline">Суретті жүктеу</a>
+          <a id="openStudentLink" href="#" class="btn btn-primary">Студент беті</a>
         </div>
       </div>
     </section>
 
-    <!-- 3. ЖУРНАЛ ЖӘНЕ ЕСЕП -->
-    <section id="journalView" class="view-section">
-      <div class="panel">
-        <div class="journal-top">
+    <!-- 3. ЖУРНАЛ -->
+    <section id="journalTab" class="tab">
+      <div class="card">
+        <div class="journal-head">
           <div>
             <h2>Қатысу журналы</h2>
-            <p>Бүгінгі келген және кешіккен студенттер тізімі мен көрсеткіштері</p>
+            <p>Келген және кешіккен студенттер тізімі</p>
           </div>
-          <div class="journal-actions">
-            <select id="journalGroupSelect" class="field">
+          <div class="btn-row">
+            <select id="journalGroup" class="control compact">
               <option value="ALL">Барлық топ</option>
               <option value="CS-26-01">CS-26-01</option>
               <option value="CS-26-02">CS-26-02</option>
               <option value="CS-26-03">CS-26-03</option>
             </select>
-            <button id="reloadJournalBtn" class="btn btn-ghost">Жаңарту</button>
-            <a id="exportCsvBtn" href="/api/attendance/export.csv?group=ALL" class="btn btn-primary">CSV жүктеу</a>
+            <select id="journalStatus" class="control compact">
+              <option value="ALL">Барлық күй</option>
+              <option value="PRESENT">Келгені</option>
+              <option value="LATE">Кешіккені</option>
+            </select>
+            <button id="refreshJournalBtn" type="button" class="btn btn-outline">Жаңарту</button>
+            <a id="csvDownloadBtn" href="/api/attendance/export.csv?group=ALL" class="btn btn-primary">CSV</a>
           </div>
         </div>
 
-        <div class="kpi-grid">
-          <div class="kpi-card">
-            <div id="kpiStudents" class="kpi-num">75</div>
-            <div class="kpi-title">Студент саны</div>
+        <div class="stats-row">
+          <div class="stat-box">
+            <div id="stTotal" class="stat-val">75</div>
+            <div class="stat-lbl">Студент</div>
           </div>
-          <div class="kpi-card">
-            <div id="kpiPresent" class="kpi-num c-green">0</div>
-            <div class="kpi-title">Келгені</div>
+          <div class="stat-box">
+            <div id="stPresent" class="stat-val ok-txt">0</div>
+            <div class="stat-lbl">Келгені</div>
           </div>
-          <div class="kpi-card">
-            <div id="kpiLate" class="kpi-num c-amber">0</div>
-            <div class="kpi-title">Кешіккені</div>
+          <div class="stat-box">
+            <div id="stLate" class="stat-val warn-txt">0</div>
+            <div class="stat-lbl">Кешіккені</div>
           </div>
-          <div class="kpi-card">
-            <div id="kpiRate" class="kpi-num c-blue">0%</div>
-            <div class="kpi-title">Қатысу үлесі</div>
+          <div class="stat-box">
+            <div id="stRate" class="stat-val">0%</div>
+            <div class="stat-lbl">Қатысу</div>
           </div>
         </div>
 
-        <div class="table-box">
+        <div class="table-wrap">
           <table>
             <thead>
               <tr>
@@ -198,11 +210,12 @@
                 <th>Пар</th>
                 <th>Уақыты</th>
                 <th>Күйі</th>
+                <th></th>
               </tr>
             </thead>
-            <tbody id="journalBody">
+            <tbody id="journalTbody">
               <tr>
-                <td colspan="6" class="empty-row">Әзірге жазбалар жоқ</td>
+                <td colspan="7" class="empty">Әзірге жазбалар жоқ</td>
               </tr>
             </tbody>
           </table>
@@ -210,14 +223,14 @@
       </div>
     </section>
 
-    <!-- 4. КЕСТЕ ТАҚТАСЫ -->
-    <section id="scheduleView" class="view-section">
-      <div class="panel">
-        <div class="panel-head">
-          <h2 id="scheduleHeading">Кесте</h2>
-          <p>Ағымдағы кезең жасыл/көк түспен ерекшеленіп көрсетіледі.</p>
+    <!-- 4. КЕСТЕ -->
+    <section id="scheduleTab" class="tab">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="scheduleTitle">Кесте</h2>
+          <p>Әр пар 90 мин (45 мин + 5 мин үзіліс + 45 мин); 1-пардан кейін 10 мин, 2-пардан кейін 20 мин үзіліс.</p>
         </div>
-        <div id="scheduleList" class="schedule-grid"></div>
+        <div id="scheduleGrid" class="schedule-grid"></div>
       </div>
     </section>
   </main>
